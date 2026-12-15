@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>FF PRO SENSI | Sensitivity Calculator</title>
+  <style>
+    :root { color-scheme: dark; --red:#ff3038; --red2:#b80e1b; --bg:#09090b; --panel:#141418; --muted:#a7a7b0; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Arial,Helvetica,sans-serif; color:#fff; background:radial-gradient(circle at 50% -10%,#401016 0,transparent 38%),var(--bg); }
+    .wrap { width:min(720px,92%); margin:auto; padding:28px 0 40px; }
+    header { text-align:center; padding:22px 12px 28px; }
+    .mark { display:inline-block; border:1px solid #742129; color:#ff7378; border-radius:999px; padding:7px 13px; font-size:11px; letter-spacing:2px; font-weight:800; }
+    h1 { margin:15px 0 8px; font-size:clamp(32px,8vw,52px); line-height:1; letter-spacing:-1.5px; }
+    h1 span { color:var(--red); }
+    .sub { color:var(--muted); margin:0; font-size:14px; line-height:1.5; }
+    .card { background:linear-gradient(180deg,#19191e,#111114); border:1px solid #303036; border-radius:18px; padding:20px; box-shadow:0 18px 55px #0008; }
+    .field { margin:0 0 18px; }
+    label { display:block; font-size:12px; color:#d7d7dc; font-weight:800; letter-spacing:1px; margin-bottom:9px; }
+    select { width:100%; background:#09090c; color:white; border:1px solid #414149; border-radius:10px; padding:14px 12px; font-size:16px; outline:none; }
+    select:focus { border-color:var(--red); }
+    button { border:0; cursor:pointer; border-radius:10px; padding:14px 16px; font-size:15px; font-weight:800; }
+    .primary { width:100%; color:white; background:linear-gradient(90deg,var(--red2),var(--red)); box-shadow:0 7px 20px #ff303833; }
+    .secondary { color:#fff; background:#29292f; border:1px solid #45454d; }
+    .result { display:none; margin-top:20px; border:1px solid #66232a; border-radius:14px; padding:17px; background:#190e11; }
+    .result.show { display:block; }
+    .result h2 { margin:0 0 5px; font-size:19px; }
+    .hint { color:var(--muted); font-size:12px; line-height:1.5; margin:0 0 14px; }
+    .settings { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .setting { background:#0e0e12; border:1px solid #353038; border-radius:10px; padding:12px; }
+    .setting small { display:block; color:var(--muted); font-size:11px; margin-bottom:6px; }
+    .setting strong { color:#ff666d; font-size:24px; }
+    .actions { display:flex; gap:9px; margin-top:14px; }
+    .actions button { flex:1; }
+    .note { color:#9999a3; font-size:12px; line-height:1.6; margin:18px 2px 0; }
+    footer { text-align:center; color:#777780; font-size:11px; margin-top:24px; letter-spacing:.5px; }
+    @media (max-width:420px) { .card { padding:16px; } .settings { gap:8px; } .setting strong { font-size:21px; } .actions { flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="mark">MOBILE GAMING TOOL</div>
+      <h1>FF <span>PRO</span> SENSI</h1>
+      <p class="sub">Find a sensitivity starting point for your gameplay.</p>
+    </header>
+
+    <section class="card" aria-label="Sensitivity calculator">
+      <div class="field">
+        <label for="gun">SELECT YOUR GUN</label>
+        <select id="gun">
+          <option value="M1887">M1887</option>
+          <option value="Desert Eagle">Desert Eagle</option>
+          <option value="MP40">MP40</option>
+          <option value="UMP">UMP</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scale">SENSITIVITY SCALE</label>
+        <select id="scale">
+          <option value="200">0–200</option>
+          <option value="100">0–100</option>
+        </select>
+      </div>
+      <button class="primary" id="calculate">CALCULATE SETTINGS</button>
+
+      <div class="result" id="result" aria-live="polite">
+        <h2 id="resultTitle">Your starting settings</h2>
+        <p class="hint">These are suggested starting values, not guaranteed headshot settings. Adjust gradually to suit your device and control style.</p>
+        <div class="settings" id="settings"></div>
+        <div class="actions">
+          <button class="secondary" id="copy">COPY SETTINGS</button>
+          <button class="secondary" id="share">SHARE</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="note"><strong>Tip:</strong> Try the settings in Training mode and change one value at a time. Results can vary with device, HUD layout and personal control.</p>
+    <footer>FF PRO SENSI · FAN-MADE TOOL · NOT AFFILIATED WITH GARENA</footer>
+  </main>
+<script>
+  const profiles = {
+    "M1887":       [190, 185, 175, 155, 95, 140],
+    "Desert Eagle":[190, 180, 170, 150, 90, 140],
+    "MP40":        [185, 175, 165, 145, 90, 135],
+    "UMP":         [180, 170, 160, 145, 90, 135]
+  };
+  const labels = ["General", "Red Dot", "2x Scope", "4x Scope", "Sniper Scope", "Free Look"];
+  let currentText = "";
+  const $ = id => document.getElementById(id);
+
+  $("calculate").addEventListener("click", () => {
+    const gun = $("gun").value;
+    const max = Number($("scale").value);
+    const values = profiles[gun].map(v => Math.round(v * max / 200));
+    $("resultTitle").textContent = gun + " · Starting settings";
+    $("settings").innerHTML = "";
+    labels.forEach((label, i) => {
+      const item = document.createElement("div");
+      item.className = "setting";
+      const small = document.createElement("small");
+      small.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = values[i];
+      item.append(small, strong);
+      $("settings").appendChild(item);
+    });
+    currentText = "FF PRO SENSI — " + gun + "\\n" +
+      labels.map((label, i) => label + ": " + values[i]).join("\\n") +
+      "\\nSuggested starting values; adjust to your gameplay.";
+    $("result").classList.add("show");
+  });
+
+  $("copy").addEventListener("click", async () => {
+    if (!currentText) return;
+    try {
+      await navigator.clipboard.writeText(currentText);
+      $("copy").textContent = "COPIED!";
+    } catch {
+      $("copy").textContent = "COPY NOT SUPPORTED";
+    }
+    setTimeout(() => $("copy").textContent = "COPY SETTINGS", 1800);
+  });
+
+  $("share").addEventListener("click", async () => {
+    const data = { title: "FF PRO SENSI", text: currentText || "Try FF PRO SENSI!" , url: location.href };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch {}
+    } else {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        $("share").textContent = "LINK COPIED!";
+        setTimeout(() => $("share").textContent = "SHARE", 1800);
+      } catch { $("share").textContent = "USE BROWSER SHARE"; }
+    }
+  });
+</script>
+</body>
+</html>
